@@ -3,7 +3,7 @@ from collections import Counter
 from datetime import date
 from decimal import Decimal
 from pathlib import Path
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 FEED_URL = "https://lamis.badboyidrisov.workers.dev/practice/feed/9f22a2a6c6ec5ec2ecae8667d289938f/today.json"
 ALPHABET = {letter: i for i, letter in enumerate("абвгдеёжзийклмнопрстуфхцчшщъыьэюя")}
@@ -48,7 +48,14 @@ def summarize(feed):
 
 
 def main():
-    with urlopen(FEED_URL, timeout=30) as response:
+    request = Request(
+        FEED_URL,
+        headers={
+            "Accept": "application/json",
+            "User-Agent": "lamis-practice-autopilot/1.0",
+        },
+    )
+    with urlopen(request, timeout=30) as response:
         feed = json.load(response, parse_float=Decimal)
     day, report = summarize(feed)
     reports = Path("07-autopilot/reports")
