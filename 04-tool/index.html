@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Калькулятор рабочих дней</title>
+  <style>
+    body { margin: 0; background: #f2f6fa; color: #182940; font: 1rem/1.5 system-ui, sans-serif; }
+    main { max-width: 34rem; margin: clamp(1rem, 10vh, 6rem) auto; padding: 1.5rem; background: white; border-radius: 1rem; }
+    h1 { margin: 0 0 1rem; line-height: 1.2; }
+    .dates { display: flex; flex-wrap: wrap; gap: 1rem; }
+    label { display: grid; gap: .35rem; flex: 1 1 12rem; }
+    input, button { font: inherit; padding: .55rem .8rem; border-radius: .5rem; }
+    input { border: 1px solid #687a90; }
+    button { margin-top: 1rem; border: 0; background: #164e88; color: white; cursor: pointer; }
+    #result { min-height: 1.5em; margin: 1rem 0; font-size: 1.25rem; font-weight: 700; }
+    footer { color: #52647a; }
+    @media (max-width: 38rem) { main { margin-inline: 1rem; } }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Калькулятор рабочих дней</h1>
+    <div class="dates">
+      <label>Дата начала <input id="start" type="date"></label>
+      <label>Дата окончания <input id="end" type="date"></label>
+    </div>
+    <button id="calc" type="button">Посчитать</button>
+    <div id="result" aria-live="polite"></div>
+    <footer>Вариант B5B9</footer>
+  </main>
+  <script>
+    const holidays = new Set([
+      "2027-01-01", "2027-03-08", "2027-03-10", "2027-03-21", "2027-05-09",
+      "2027-05-17", "2027-09-01", "2027-10-01", "2027-12-08"
+    ]);
+    const transferredDaysOff = new Set([
+      "2027-03-11", "2027-03-22", "2027-05-10", "2027-09-02", "2027-12-09"
+    ]);
+    const workingSaturdays = new Set(["2027-03-20", "2027-09-11", "2027-12-04"]);
+    const companyDaysOff = new Set(["2027-03-18", "2027-08-18", "2027-11-25", "2027-12-21"]);
+    const millisecondsPerDay = 24 * 60 * 60 * 1000;
+    const startInput = document.getElementById("start");
+    const endInput = document.getElementById("end");
+    const result = document.getElementById("result");
+
+    function toUtc(value) {
+      const [year, month, day] = value.split("-").map(Number);
+      return Date.UTC(year, month - 1, day);
+    }
+
+    document.getElementById("calc").addEventListener("click", () => {
+      const startValue = startInput.value;
+      const endValue = endInput.value;
+      const dateIn2027 = /^2027-\d{2}-\d{2}$/;
+      if (!dateIn2027.test(startValue) || !dateIn2027.test(endValue)) {
+        result.textContent = "Даты должны быть в пределах 2027 года";
+        return;
+      }
+
+      const start = toUtc(startValue);
+      const end = toUtc(endValue);
+      if (end < start) {
+        result.textContent = "Дата окончания раньше даты начала";
+        return;
+      }
+
+      let count = 0;
+      for (let time = start; time <= end; time += millisecondsPerDay) {
+        const date = new Date(time);
+        const key = date.toISOString().slice(0, 10);
+        if (holidays.has(key) || transferredDaysOff.has(key) || companyDaysOff.has(key)) {
+          continue;
+        }
+
+        const weekday = date.getUTCDay();
+        if (workingSaturdays.has(key) || (weekday >= 1 && weekday <= 5)) {
+          count++;
+        }
+      }
+      result.textContent = String(count);
+    });
+  </script>
+</body>
+</html>
